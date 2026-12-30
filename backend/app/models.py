@@ -70,3 +70,21 @@ class Health(BaseModel):
     status: str
     as_of: str
     artificial_io_delay_ms: float
+
+
+class SymbolicTiming(BaseModel):
+    python_median_ms: float
+    numpy_median_ms: float
+    speedup: float
+    max_absolute_error: float
+
+
+class SymbolicBenchmark(BaseModel):
+    python: str
+    numpy: str
+    machine: str
+    rows: dict[str, SymbolicTiming]
+    repeats: int
+    compile_ms: float
+    expression: str
+    source: str

@@ -109,6 +109,44 @@ score = 100 * (
 
 Device and merchant adapters each include an explicitly artificial 120ms async I/O delay, with no remote call. Their independent intervals visibly overlap in a cold-cache trace.
 
+### Symbolic resolver experiment: scalar Python to native batches
+
+Inspired by Nathan Fenner's [Symbolic Python Interpreter](https://chalk.ai/blog/symbolic-python-interpreter) engineering post, the batch experiment uses the **same** pure fraud-scoring formula as the original online resolver. The ordinary single-entity DAG still evaluates Python resolvers; this is a separate columnar compute path, not a claim that the entire service is accelerated.
+
+```mermaid
+flowchart LR
+    F["Trusted Python function"] --> AST["Parse AST"]
+    AST --> IR["Lower numeric expressions"]
+    IR --> C["NumPy column kernels"]
+    C --> O["Batch of scores"]
+    AST -->|unsupported syntax| P["Scalar Python fallback"]
+    C -->|unsafe numeric evaluation| P
+    P --> O
+```
+
+Given ordinary scalar code, e.g.:
+
+```python
+def discounted_price(price: float, discount: float) -> float:
+    return max(0.0, price - discount)
+```
+
+the compiler constructs the expression `maximum(0.0, subtract(price, discount))` once, then evaluates it over contiguous float64 columns. NumPy's numeric operations execute in native code rather than calling Python once per row. Many NumPy numeric kernels release the GIL, but the Python tree dispatcher still acquires it; this does not promise multicore execution or implement Velox/SIMD explicitly.
+
+Try the **Symbolic execution** console page, or the FastAPI `POST /api/symbolic/benchmark` endpoint. The page runs a fresh comparison on the server, not a canned animation. The benchmark CLI is also reproducible:
+
+```sh
+cd backend
+uv run python ../benchmarks/symbolic.py --rows 1 1000 100000 --repeats 7
+```
+
+An example measured run is recorded in [benchmarks/symbolic_results.json](benchmarks/symbolic_results.json).
+In that run, the 100,000-row workload took roughly **119.0 ms in scalar Python vs 1.95 ms with NumPy (61.1×)**; the NumPy path was slower for a single row. Both compared outputs matched for the generated test data. Compilation is reported separately, and the measurements exclude SQLite, HTTP, feature retrieval, and input generation. They include the scalar row conversion as well as native input validation; results depend on hardware, batch size, and formula.
+
+**Scope and correctness.** The compiler is intentionally much smaller than Chalk's symbolic interpreter: it uses a recursive AST-to-expression lowering pass and accepts a restricted set of pure numeric functions, arithmetic, two-argument `min/max`, comparisons in conditional returns, and unary minus. Unsupported syntax/closure state falls back to the scalar function. Non-finite inputs and floating-point errors in the native path also fall back; e.g., NumPy's eager conditional evaluation may evaluate an unused division-by-zero branch, so the scalar fallback preserves the guard. This is for float64 numeric batches with finite values, not full Python semantics: nullable values, exact arbitrary-precision integers, signed-zero behavior, arbitrary loops, side-effecting functions and custom types are not native targets. The frontend cannot submit Python source. The online fraud score retains its original scalar rounding behavior; the batch experiment compares raw scores before rounding.
+
+The useful lesson is that **the AST is only a representation**. The acceleration comes from lowering it to typed column operations, reducing interpreter calls and Python object creation per row.
+
 ### Tracing and statistics
 
 Every executed query records an ID, requested outputs, entity, parameters, UTC timestamps, monotonic duration, graph, feature statuses, cache decisions, compute start/end offsets, errors, and results. SQLite retains the most recent 1,000 traces across restarts. Cache contents reset on restart. Overview statistics use only those persisted traces; cache bypass spans are excluded from the cache lookup denominator. Null statistics display dashes before any observations exist.
@@ -126,6 +164,7 @@ Timeline bars show active computation, not dependency/lock/permit waits. Cache h
 | GET | `/api/features/{name}/graph` | Actual transitive plan |
 | POST | `/api/plan` | Multi-output plan without execution |
 | POST | `/api/query` | Execute and persist a trace |
+| POST | `/api/symbolic/benchmark` | Compare scalar and native batch execution on synthetic feature columns |
 | GET | `/api/traces?limit=100` | Recent traces (1–1,000) |
 | GET | `/api/traces/{id}` | Complete trace |
 | GET | `/api/stats` | Observed metrics |

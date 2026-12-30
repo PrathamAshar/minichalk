@@ -174,6 +174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/symbolic/benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Symbolic Benchmark */
+        post: operations["symbolic_benchmark_api_symbolic_benchmark_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cache/invalidate": {
         parameters: {
             query?: never;
@@ -348,6 +365,38 @@ export interface components {
             cache_lookups: number;
             /** Window */
             window: string;
+        };
+        /** SymbolicBenchmark */
+        SymbolicBenchmark: {
+            /** Python */
+            python: string;
+            /** Numpy */
+            numpy: string;
+            /** Machine */
+            machine: string;
+            /** Rows */
+            rows: {
+                [key: string]: components["schemas"]["SymbolicTiming"];
+            };
+            /** Repeats */
+            repeats: number;
+            /** Compile Ms */
+            compile_ms: number;
+            /** Expression */
+            expression: string;
+            /** Source */
+            source: string;
+        };
+        /** SymbolicTiming */
+        SymbolicTiming: {
+            /** Python Median Ms */
+            python_median_ms: number;
+            /** Numpy Median Ms */
+            numpy_median_ms: number;
+            /** Speedup */
+            speedup: number;
+            /** Max Absolute Error */
+            max_absolute_error: number;
         };
         /** Trace */
         Trace: {
@@ -681,6 +730,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Stats"];
+                };
+            };
+        };
+    };
+    symbolic_benchmark_api_symbolic_benchmark_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SymbolicBenchmark"];
                 };
             };
         };

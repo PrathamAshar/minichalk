@@ -325,6 +325,24 @@
         }
       }
     },
+    "/api/symbolic/benchmark": {
+      "post": {
+        "summary": "Symbolic Benchmark",
+        "operationId": "symbolic_benchmark_api_symbolic_benchmark_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SymbolicBenchmark"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cache/invalidate": {
       "post": {
         "summary": "Invalidate",
@@ -811,6 +829,85 @@
           "window"
         ],
         "title": "Stats"
+      },
+      "SymbolicBenchmark": {
+        "properties": {
+          "python": {
+            "type": "string",
+            "title": "Python"
+          },
+          "numpy": {
+            "type": "string",
+            "title": "Numpy"
+          },
+          "machine": {
+            "type": "string",
+            "title": "Machine"
+          },
+          "rows": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SymbolicTiming"
+            },
+            "type": "object",
+            "title": "Rows"
+          },
+          "repeats": {
+            "type": "integer",
+            "title": "Repeats"
+          },
+          "compile_ms": {
+            "type": "number",
+            "title": "Compile Ms"
+          },
+          "expression": {
+            "type": "string",
+            "title": "Expression"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "python",
+          "numpy",
+          "machine",
+          "rows",
+          "repeats",
+          "compile_ms",
+          "expression",
+          "source"
+        ],
+        "title": "SymbolicBenchmark"
+      },
+      "SymbolicTiming": {
+        "properties": {
+          "python_median_ms": {
+            "type": "number",
+            "title": "Python Median Ms"
+          },
+          "numpy_median_ms": {
+            "type": "number",
+            "title": "Numpy Median Ms"
+          },
+          "speedup": {
+            "type": "number",
+            "title": "Speedup"
+          },
+          "max_absolute_error": {
+            "type": "number",
+            "title": "Max Absolute Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "python_median_ms",
+          "numpy_median_ms",
+          "speedup",
+          "max_absolute_error"
+        ],
+        "title": "SymbolicTiming"
       },
       "Trace": {
         "properties": {

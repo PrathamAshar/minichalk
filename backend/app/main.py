@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.engine.executor import Executor
 from app.engine.tracing import Trace
 from app.features.fraud import build_registry
+from app.features.symbolic_demo import benchmark
 from app.models import (
     Entity,
     FeatureMetadata,
@@ -16,6 +17,7 @@ from app.models import (
     Invalidation,
     QueryRequest,
     Stats,
+    SymbolicBenchmark,
 )
 from app.sources.database import Database
 from app.sources.demo import DemoSources
@@ -115,6 +117,12 @@ def create_app(database_path: str | None = None) -> FastAPI:
             **await app.state.database.stats(),
             "registered_features": len(app.state.registry.features),
         }
+
+    @app.post("/api/symbolic/benchmark", response_model=SymbolicBenchmark)
+    def symbolic_benchmark():
+        # Synchronous handler runs in FastAPI's thread pool. This experiment
+        # neither reads/writes live feature caches nor accepts executable code.
+        return benchmark([1, 1000, 100000], 5)
 
     @app.post("/api/cache/invalidate", response_model=Invalidation)
     async def invalidate(body: InvalidateRequest):

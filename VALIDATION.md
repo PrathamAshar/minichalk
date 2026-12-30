@@ -34,3 +34,12 @@ Cold concurrency speedup: 1.99× with artificial I/O, 1.41× for this local SQLi
 Screenshots are saved in [docs/screenshots](docs/screenshots). The optional reusable browser driver is `frontend/scripts/smoke.mjs`.
 
 The documented `make check`, `make types`, and `make dev` commands were verified directly in the repository. The full smoke workflow also passed against `make dev`; its additional observation was 141.43 ms cold and 0.290 ms warm. Development mode can emit a React Flow size warning as a graph unmounts during navigation; screenshots and the mobile overflow check passed.
+
+
+## Symbolic execution extension (2026-12-29)
+
+- Python 3.12.16, NumPy 2.6.0. All 21 backend tests passed, including native/scalar parity, unsupported syntax, guarded division, constant outputs, shape validation, and the new benchmark endpoint. Existing Starlette TestClient deprecation warning remains.
+- Backend Ruff, frontend TypeScript, ESLint, and Next.js production build passed. The new `/symbolic` route was prerendered successfully.
+- Production HTTP smoke test: the new page renders, and the Next.js API proxy returns a real benchmark report with matching Python/NumPy outputs. The benchmark does not pollute the live query trace statistics.
+- The browser automation script `frontend/scripts/symbolic-smoke.mjs` is included for a local check using Chromium (`CHROME_PATH` override). Full interactive browser testing was unavailable in this cloud workspace: system Chromium had no executable, and the browser download returned HTTP 403. No screenshot or browser-specific claim is included.
+- [Recorded benchmark](benchmarks/symbolic_results.json): 100,000 synthetic float64 rows, 7 alternating timed runs, median scalar 119.04604 ms, native 1.9474 ms, 61.13× speedup, maximum absolute difference 0.0. For one row the scalar path was faster. Compilation was measured separately; these are computation timings only, not API/online query latency.

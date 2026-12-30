@@ -20,6 +20,7 @@ const links = [
   { href: "/features", label: "Feature explorer", icon: GitBranch },
   { href: "/playground", label: "Query playground", icon: Terminal },
   { href: "/traces", label: "Trace explorer", icon: Activity },
+  { href: "/symbolic", label: "Symbolic execution", icon: Braces },
 ];
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();

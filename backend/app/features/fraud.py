@@ -4,6 +4,23 @@ from app.engine.executor import Context
 from app.engine.registry import Registry
 
 
+def risk_score(
+    velocity: float,
+    avg_amount: float,
+    spend: float,
+    device_risk: float,
+    merchant_risk: float,
+) -> float:
+    """Pure scalar fraud formula shared by online and experimental batch paths."""
+    return 100 * (
+        0.30 * min(1.0, velocity / 10)
+        + 0.25 * device_risk
+        + 0.20 * merchant_risk
+        + 0.15 * min(1.0, spend / 20000)
+        + 0.10 * min(1.0, avg_amount / 1000)
+    )
+
+
 def build_registry() -> Registry:
     r = Registry()
 
@@ -80,13 +97,12 @@ def build_registry() -> Registry:
     async def score(ctx: Context, deps: dict[str, Any]) -> float:
         """0–100 demo risk: 30% velocity, 25% device, 20% merchant, 15% spend, 10% amount."""
         return round(
-            100
-            * (
-                0.30 * min(1.0, deps["user.transaction_velocity"] / 10)
-                + 0.25 * deps["user.device_risk"]
-                + 0.20 * deps["user.merchant_risk"]
-                + 0.15 * min(1.0, deps["user.total_spend_24h"] / 20000)
-                + 0.10 * min(1.0, deps["user.average_transaction_amount"] / 1000)
+            risk_score(
+                deps["user.transaction_velocity"],
+                deps["user.average_transaction_amount"],
+                deps["user.total_spend_24h"],
+                deps["user.device_risk"],
+                deps["user.merchant_risk"],
             ),
             2,
         )

@@ -1,0 +1,29 @@
+{
+  "python": "3.12.16",
+  "numpy": "2.6.0",
+  "machine": "x86_64",
+  "rows": {
+    "1": {
+      "python_median_ms": 0.00852,
+      "numpy_median_ms": 0.05183,
+      "speedup": 0.16,
+      "max_absolute_error": 0.0
+    },
+    "1000": {
+      "python_median_ms": 0.5009,
+      "numpy_median_ms": 0.04673,
+      "speedup": 10.72,
+      "max_absolute_error": 0.0
+    },
+    "100000": {
+      "python_median_ms": 119.04604,
+      "numpy_median_ms": 1.9474,
+      "speedup": 61.13,
+      "max_absolute_error": 0.0
+    }
+  },
+  "repeats": 7,
+  "compile_ms": 1.0985,
+  "expression": "multiply(100.0, add(add(add(add(multiply(0.3, minimum(1.0, divide(velocity, 10.0))), multiply(0.25, device_risk)), multiply(0.2, merchant_risk)), multiply(0.15, minimum(1.0, divide(spend, 20000.0)))), multiply(0.1, minimum(1.0, divide(avg_amount, 1000.0)))))",
+  "source": "def risk_score(\n    velocity: float,\n    avg_amount: float,\n    spend: float,\n    device_risk: float,\n    merchant_risk: float,\n) -> float:\n    \"\"\"Pure scalar fraud formula shared by online and experimental batch paths.\"\"\"\n    return 100 * (\n        0.30 * min(1.0, velocity / 10)\n        + 0.25 * device_risk\n        + 0.20 * merchant_risk\n        + 0.15 * min(1.0, spend / 20000)\n        + 0.10 * min(1.0, avg_amount / 1000)\n    )\n"
+}

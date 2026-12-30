@@ -53,3 +53,17 @@ def test_end_to_end_and_persistence(tmp_path):
         assert client.get("/openapi.json").json()["openapi"].startswith("3.")
     with TestClient(create_app(path)) as client:
         assert client.get(f"/api/traces/{first}").status_code == 200
+
+
+def test_symbolic_benchmark(tmp_path):
+    with TestClient(create_app(str(tmp_path / "batch.sqlite3"))) as client:
+        response = client.post("/api/symbolic/benchmark")
+        assert response.status_code == 200
+        report = response.json()
+        assert set(report["rows"]) == {"1", "1000", "100000"}
+        assert "minimum" in report["expression"]
+        for timing in report["rows"].values():
+            assert timing["python_median_ms"] >= 0
+            assert timing["numpy_median_ms"] >= 0
+            assert timing["max_absolute_error"] < 1e-10
+        assert client.get("/api/stats").json()["query_count"] == 0
