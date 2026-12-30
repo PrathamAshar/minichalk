@@ -67,3 +67,13 @@ def test_symbolic_benchmark(tmp_path):
             assert timing["numpy_median_ms"] >= 0
             assert timing["max_absolute_error"] < 1e-10
         assert client.get("/api/stats").json()["query_count"] == 0
+
+
+def test_selective_benchmark(tmp_path):
+    with TestClient(create_app(str(tmp_path / "hybrid.sqlite3"))) as client:
+        report = client.post("/api/symbolic/selective-benchmark")
+        assert report.status_code == 200
+        data = report.json()
+        assert [r["python_rows"] for r in data["results"]] == [0, 1000, 10000, 50000, 100000]
+        assert all(r["max_absolute_error"] < 1e-10 for r in data["results"])
+        assert client.get("/api/stats").json()["query_count"] == 0

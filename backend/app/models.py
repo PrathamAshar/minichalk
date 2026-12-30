@@ -88,3 +88,21 @@ class SymbolicBenchmark(BaseModel):
     compile_ms: float
     expression: str
     source: str
+
+
+class SelectiveTiming(BaseModel):
+    review_fraction: float
+    native_rows: int
+    python_rows: int
+    full_fallback_ms: float
+    selective_ms: float
+    speedup: float
+    max_absolute_error: float
+
+
+class SelectiveBenchmark(BaseModel):
+    rows: int
+    repeats: int
+    source: str
+    plan: str
+    results: list[SelectiveTiming]

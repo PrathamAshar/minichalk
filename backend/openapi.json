@@ -343,6 +343,24 @@
         }
       }
     },
+    "/api/symbolic/selective-benchmark": {
+      "post": {
+        "summary": "Selective Benchmark",
+        "operationId": "selective_benchmark_api_symbolic_selective_benchmark_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SelectiveBenchmark"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/cache/invalidate": {
       "post": {
         "summary": "Invalidate",
@@ -670,6 +688,85 @@
           "features"
         ],
         "title": "QueryRequest"
+      },
+      "SelectiveBenchmark": {
+        "properties": {
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          },
+          "repeats": {
+            "type": "integer",
+            "title": "Repeats"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "plan": {
+            "type": "string",
+            "title": "Plan"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SelectiveTiming"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rows",
+          "repeats",
+          "source",
+          "plan",
+          "results"
+        ],
+        "title": "SelectiveBenchmark"
+      },
+      "SelectiveTiming": {
+        "properties": {
+          "review_fraction": {
+            "type": "number",
+            "title": "Review Fraction"
+          },
+          "native_rows": {
+            "type": "integer",
+            "title": "Native Rows"
+          },
+          "python_rows": {
+            "type": "integer",
+            "title": "Python Rows"
+          },
+          "full_fallback_ms": {
+            "type": "number",
+            "title": "Full Fallback Ms"
+          },
+          "selective_ms": {
+            "type": "number",
+            "title": "Selective Ms"
+          },
+          "speedup": {
+            "type": "number",
+            "title": "Speedup"
+          },
+          "max_absolute_error": {
+            "type": "number",
+            "title": "Max Absolute Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "review_fraction",
+          "native_rows",
+          "python_rows",
+          "full_fallback_ms",
+          "selective_ms",
+          "speedup",
+          "max_absolute_error"
+        ],
+        "title": "SelectiveTiming"
       },
       "Span": {
         "properties": {

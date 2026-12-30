@@ -8,11 +8,17 @@ import { Empty, ErrorState, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 
 type Benchmark = components["schemas"]["SymbolicBenchmark"];
+type SelectiveBenchmark = components["schemas"]["SelectiveBenchmark"];
 
 export default function SymbolicExecution() {
   const run = useMutation({
     mutationFn: () => api<Benchmark>("/symbolic/benchmark", {}),
   });
+  const selective = useMutation({
+    mutationFn: () =>
+      api<SelectiveBenchmark>("/symbolic/selective-benchmark", {}),
+  });
+  const hybrid = selective.data;
   const result = run.data;
   const rows = Object.entries(result?.rows ?? {}).sort(
     ([a], [b]) => Number(a) - Number(b),
@@ -151,6 +157,99 @@ export default function SymbolicExecution() {
           </section>
         </div>
       )}
+      <section className="panel" style={{ marginTop: 24 }}>
+        <div className="panel-heading">
+          <h2>Selective fallback experiment</h2>
+          <Button
+            onClick={() => selective.mutate()}
+            disabled={selective.isPending}
+            size="sm"
+          >
+            {selective.isPending ? (
+              <Loader2 className="spin" size={14} />
+            ) : (
+              <Play size={14} />
+            )}
+            {selective.isPending ? "Running…" : "Run selective benchmark"}
+          </Button>
+        </div>
+        <div className="panel-foot">
+          If only the escalated transactions require an unsupported helper, why
+          interpret every row? Compile the numeric guard and ordinary path, send
+          only escalated rows through Python, and scatter both outputs back to
+          their original positions.
+        </div>
+        {selective.isError && (
+          <ErrorState
+            error={selective.error}
+            retry={() => selective.mutate()}
+          />
+        )}
+        {hybrid ? (
+          <>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>REVIEW RATE</th>
+                    <th>NATIVE ROWS</th>
+                    <th>PYTHON ROWS</th>
+                    <th>FULL FALLBACK</th>
+                    <th>SELECTIVE FALLBACK</th>
+                    <th>SPEEDUP</th>
+                    <th>MAX ABS. ERROR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hybrid.results.map((r) => (
+                    <tr key={r.review_fraction}>
+                      <td className="mono">
+                        {Math.round(r.review_fraction * 100)}%
+                      </td>
+                      <td className="mono">
+                        {r.native_rows.toLocaleString("en-US")}
+                      </td>
+                      <td className="mono">
+                        {r.python_rows.toLocaleString("en-US")}
+                      </td>
+                      <td className="mono">
+                        {r.full_fallback_ms.toFixed(3)} ms
+                      </td>
+                      <td className="mono">{r.selective_ms.toFixed(3)} ms</td>
+                      <td className="mono">{r.speedup.toFixed(2)}×</td>
+                      <td className="mono">
+                        {r.max_absolute_error.toExponential(2)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="panel-foot">
+              {hybrid.rows.toLocaleString("en-US")} synthetic rows per rate ·
+              median of {hybrid.repeats} alternating runs. Both implementations
+              invoke the same review policy; output parity is checked before
+              timing.
+            </div>
+            <div className="symbolic-code-grid">
+              <div>
+                <div className="panel-heading">Conditional resolver</div>
+                <pre className="symbolic-code">{hybrid.source}</pre>
+              </div>
+              <div>
+                <div className="panel-heading">Guarded execution plan</div>
+                <pre className="symbolic-code">{hybrid.plan}</pre>
+              </div>
+            </div>
+          </>
+        ) : (
+          <Empty>
+            {selective.isPending
+              ? "Measuring five fallback rates…"
+              : "Run the benchmark to measure how fallback density changes performance."}
+          </Empty>
+        )}
+      </section>
     </>
   );
 }

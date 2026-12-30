@@ -1,0 +1,53 @@
+{
+  "rows": 100000,
+  "repeats": 7,
+  "source": "def decision_score(score: float, spend: float, needs_review: float) -> float:\n    \"\"\"The ordinary path is numeric, but escalations call a Python helper.\"\"\"\n    if needs_review >= 0.5:\n        return review_policy(score, spend)\n    return min(100.0, score + 0.001 * spend)\n",
+  "plan": "mask = greater_equal(needs_review, 0.5); native when mask is false: minimum(100.0, add(score, multiply(0.001, spend)))",
+  "results": [
+    {
+      "review_fraction": 0.0,
+      "python_rows": 0,
+      "native_rows": 100000,
+      "full_fallback_ms": 43.78077,
+      "selective_ms": 1.21892,
+      "speedup": 35.92,
+      "max_absolute_error": 0.0
+    },
+    {
+      "review_fraction": 0.01,
+      "python_rows": 1000,
+      "native_rows": 99000,
+      "full_fallback_ms": 35.94132,
+      "selective_ms": 3.93552,
+      "speedup": 9.13,
+      "max_absolute_error": 0.0
+    },
+    {
+      "review_fraction": 0.1,
+      "python_rows": 10000,
+      "native_rows": 90000,
+      "full_fallback_ms": 52.09426,
+      "selective_ms": 10.9622,
+      "speedup": 4.75,
+      "max_absolute_error": 0.0
+    },
+    {
+      "review_fraction": 0.5,
+      "python_rows": 50000,
+      "native_rows": 50000,
+      "full_fallback_ms": 76.65182,
+      "selective_ms": 41.25252,
+      "speedup": 1.86,
+      "max_absolute_error": 0.0
+    },
+    {
+      "review_fraction": 1.0,
+      "python_rows": 100000,
+      "native_rows": 0,
+      "full_fallback_ms": 73.45776,
+      "selective_ms": 83.33592,
+      "speedup": 0.88,
+      "max_absolute_error": 0.0
+    }
+  ]
+}

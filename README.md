@@ -147,6 +147,47 @@ In that run, the 100,000-row workload took roughly **119.0 ms in scalar Python v
 
 The useful lesson is that **the AST is only a representation**. The acceleration comes from lowering it to typed column operations, reducing interpreter calls and Python object creation per row.
 
+### Beyond whole-resolver fallback: partition by control flow
+
+Chalk's [public resolver interpreter demo](https://chalk.ai/demos/resolver-interpreter) describes Python execution when a resolver cannot be fully lowered. This raises an interesting question: what if the incompatible code is only reached by a small subset of rows? A generic compiler bail-out can make the common case slow along with the rare case.
+
+MiniChalk now includes a separate **selective fallback** experiment. It identifies a supported numeric guard and one compilable return arm, then:
+
+1. Evaluates the guard as a native boolean mask.
+2. Gathers the rows routed to the native arm and computes them as columns.
+3. Calls the original Python resolver only for rows routed to the unsupported arm.
+4. Scatters both outputs to their original row positions. If native evaluation fails, the batch falls back **before** any Python rows execute.
+
+```python
+def decision_score(score: float, spend: float, needs_review: float) -> float:
+    if needs_review >= 0.5:
+        return review_policy(score, spend)
+    return min(100.0, score + 0.001 * spend)
+```
+
+The example review policy is a simple, pure helper outside **MiniChalk's** small compiler subset; it simulates a legacy/custom rule rather than a live vendor call. Chalk supports much more Python, including many math functions, so this is not a claim that its compiler would reject the exact example or that its production engine lacks this optimization.
+
+Run from the Symbolic execution page using **Run selective benchmark**, or:
+
+```sh
+cd backend
+uv run python ../benchmarks/selective.py --rows 100000 --repeats 7
+```
+
+Recorded sample: [benchmarks/selective_results.json](benchmarks/selective_results.json).
+
+| Review rate | Python rows | Full Python median | Selective median | Speedup |
+| ---: | ---: | ---: | ---: | ---: |
+| 0% | 0 | 43.78 ms | 1.22 ms | 35.92× |
+| 1% | 1,000 | 35.94 ms | 3.94 ms | 9.13× |
+| 10% | 10,000 | 52.09 ms | 10.96 ms | 4.75× |
+| 50% | 50,000 | 76.65 ms | 41.25 ms | 1.86× |
+| 100% | 100,000 | 73.46 ms | 83.34 ms | 0.88× |
+
+Every comparison used the same synthetic input columns, original Python scoring function and review helper. Maximum absolute output error was zero in the sample. Compilation and data generation are excluded; mask, gather/scatter and scalar row-conversion overhead are included. No result is a measurement of Chalk's performance.
+
+The tradeoff is branch divergence and data movement: when Python-only rows dominate, partitioning provides little benefit. A real optimizer would need to estimate guard selectivity, transfer/conversion costs and the overhead of invoking the Python runtime; it also needs a rigorous purity and exception-ordering contract. Our toy accepts trusted pure float64 functions with one top-level conditional and does not attempt to optimize arbitrary side effects, nested incompatible arms or dynamically typed values. A native numerical failure deoptimizes the whole batch, before any scalar fallback calls.
+
 ### Tracing and statistics
 
 Every executed query records an ID, requested outputs, entity, parameters, UTC timestamps, monotonic duration, graph, feature statuses, cache decisions, compute start/end offsets, errors, and results. SQLite retains the most recent 1,000 traces across restarts. Cache contents reset on restart. Overview statistics use only those persisted traces; cache bypass spans are excluded from the cache lookup denominator. Null statistics display dashes before any observations exist.
@@ -165,6 +206,7 @@ Timeline bars show active computation, not dependency/lock/permit waits. Cache h
 | POST | `/api/plan` | Multi-output plan without execution |
 | POST | `/api/query` | Execute and persist a trace |
 | POST | `/api/symbolic/benchmark` | Compare scalar and native batch execution on synthetic feature columns |
+| POST | `/api/symbolic/selective-benchmark` | Sweep unsupported-branch rates and compare whole-resolver versus selective fallback |
 | GET | `/api/traces?limit=100` | Recent traces (1–1,000) |
 | GET | `/api/traces/{id}` | Complete trace |
 | GET | `/api/stats` | Observed metrics |

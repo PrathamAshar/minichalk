@@ -43,3 +43,9 @@ The documented `make check`, `make types`, and `make dev` commands were verified
 - Production HTTP smoke test: the new page renders, and the Next.js API proxy returns a real benchmark report with matching Python/NumPy outputs. The benchmark does not pollute the live query trace statistics.
 - The browser automation script `frontend/scripts/symbolic-smoke.mjs` is included for a local check using Chromium (`CHROME_PATH` override). Full interactive browser testing was unavailable in this cloud workspace: system Chromium had no executable, and the browser download returned HTTP 403. No screenshot or browser-specific claim is included.
 - [Recorded benchmark](benchmarks/symbolic_results.json): 100,000 synthetic float64 rows, 7 alternating timed runs, median scalar 119.04604 ms, native 1.9474 ms, 61.13× speedup, maximum absolute difference 0.0. For one row the scalar path was faster. Compilation was measured separately; these are computation timings only, not API/online query latency.
+
+## Guarded selective fallback experiment (2026-12-29)
+
+- All 28 backend tests passed, including the guarded planner, mixed and degenerate batches, unsupported guards, exception behavior and API parity. Backend Ruff, frontend TypeScript, ESLint, and production build passed.
+- Production HTTP smoke: the /symbolic page exposes the new experiment and the Next.js API proxy returns all five benchmark cases with exact output parity. Interactive browser automation remains unverified for the same environment limitation noted above.
+- [Recorded benchmark](benchmarks/selective_results.json): 100,000 rows at 0%, 1%, 10%, 50%, and 100% fallback; seven alternating runs per case. Median speedups are 35.92×, 9.13×, 4.75×, 1.86×, and 0.88× respectively. Maximum absolute difference was zero in every case. The results are synthetic compute microbenchmarks, not Chalk measurements. Timings vary across runs on shared hardware.

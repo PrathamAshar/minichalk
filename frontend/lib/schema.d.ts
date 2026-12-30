@@ -191,6 +191,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/symbolic/selective-benchmark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Selective Benchmark */
+        post: operations["selective_benchmark_api_symbolic_selective_benchmark_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cache/invalidate": {
         parameters: {
             query?: never;
@@ -316,6 +333,36 @@ export interface components {
              * @default 5
              */
             timeout_seconds: number;
+        };
+        /** SelectiveBenchmark */
+        SelectiveBenchmark: {
+            /** Rows */
+            rows: number;
+            /** Repeats */
+            repeats: number;
+            /** Source */
+            source: string;
+            /** Plan */
+            plan: string;
+            /** Results */
+            results: components["schemas"]["SelectiveTiming"][];
+        };
+        /** SelectiveTiming */
+        SelectiveTiming: {
+            /** Review Fraction */
+            review_fraction: number;
+            /** Native Rows */
+            native_rows: number;
+            /** Python Rows */
+            python_rows: number;
+            /** Full Fallback Ms */
+            full_fallback_ms: number;
+            /** Selective Ms */
+            selective_ms: number;
+            /** Speedup */
+            speedup: number;
+            /** Max Absolute Error */
+            max_absolute_error: number;
         };
         /** Span */
         Span: {
@@ -750,6 +797,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SymbolicBenchmark"];
+                };
+            };
+        };
+    };
+    selective_benchmark_api_symbolic_selective_benchmark_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectiveBenchmark"];
                 };
             };
         };

@@ -165,7 +165,7 @@ class SymbolicResolver:
         except (OSError, TypeError, SyntaxError, UnsupportedExpression, OverflowError) as exc:
             self.fallback_reason = str(exc)
 
-    def run(self, columns: Mapping[str, np.ndarray], *, force_python: bool = False) -> BatchResult:
+    def validate_columns(self, columns: Mapping[str, np.ndarray]) -> list[np.ndarray]:
         if set(columns) != set(self.parameters):
             raise ValueError("Columns must match the resolver's parameters")
         arrays = [np.asarray(columns[p]) for p in self.parameters]
@@ -173,6 +173,10 @@ class SymbolicResolver:
             raise ValueError("Every input column must be a one-dimensional float64 array")
         if len({len(a) for a in arrays}) != 1:
             raise ValueError("All columns must have the same length")
+        return arrays
+
+    def run(self, columns: Mapping[str, np.ndarray], *, force_python: bool = False) -> BatchResult:
+        arrays = self.validate_columns(columns)
         size = len(arrays[0])
         reason = "Python explicitly requested" if force_python else self.fallback_reason
         if not force_python and self.expression is not None:
