@@ -194,6 +194,10 @@ Every comparison used the same synthetic input columns, original Python scoring 
 
 The tradeoff is branch divergence and data movement: when Python-only rows dominate, partitioning provides little benefit. A real optimizer would need to estimate guard selectivity, transfer/conversion costs and the overhead of invoking the Python runtime; it also needs a rigorous purity and exception-ordering contract. Our toy accepts trusted pure float64 functions with one top-level conditional and does not attempt to optimize arbitrary side effects, nested incompatible arms or dynamically typed values. A native numerical failure deoptimizes the whole batch, before any scalar fallback calls.
 
+### Research lab: dependency-aware read racing
+
+Can the dependency graph reduce the number of speculative database requests without materially increasing end-to-end tail latency? A seeded simulation compares a graph-aware policy with historical p95 racing and tuned global/per-plan fixed thresholds. On a modeled mixed workload of 400,000 queries, it avoids 24.6% of duplicate reads versus global p95 racing, with a 0.0075 ms increase in the slower plan's p99. These are simulated latencies, not actual DynamoDB or Chalk measurements. See the [experiment, baselines, and limitations](docs/critical-path-racing.md).
+
 ### Tracing and statistics
 
 Every executed query records an ID, requested outputs, entity, parameters, UTC timestamps, monotonic duration, graph, feature statuses, cache decisions, compute start/end offsets, errors, and results. SQLite retains the most recent 1,000 traces across restarts. Cache contents reset on restart. Overview statistics use only those persisted traces; cache bypass spans are excluded from the cache lookup denominator. Null statistics display dashes before any observations exist.
