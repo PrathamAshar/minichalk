@@ -49,3 +49,10 @@ The documented `make check`, `make types`, and `make dev` commands were verified
 - All 28 backend tests passed, including the guarded planner, mixed and degenerate batches, unsupported guards, exception behavior and API parity. Backend Ruff, frontend TypeScript, ESLint, and production build passed.
 - Production HTTP smoke: the /symbolic page exposes the new experiment and the Next.js API proxy returns all five benchmark cases with exact output parity. Interactive browser automation remains unverified for the same environment limitation noted above.
 - [Recorded benchmark](benchmarks/selective_results.json): 100,000 rows at 0%, 1%, 10%, 50%, and 100% fallback; seven alternating runs per case. Median speedups are 35.92×, 9.13×, 4.75×, 1.86×, and 0.88× respectively. Maximum absolute difference was zero in every case. The results are synthetic compute microbenchmarks, not Chalk measurements. Timings vary across runs on shared hardware.
+
+## Live selective fallback console (2026-12-30)
+
+- Added live metric highlights derived directly from the benchmark API response.
+- Re-ran all 28 backend tests, strict frontend typecheck, ESLint, and production build successfully.
+- Chromium browser smoke on the production Next.js app clicked both benchmark controls and verified output parity, all five selective rates, and no page errors. Captured [the actual live result screen](docs/screenshots/selective-fallback.png); no mock data or image composition was used. In the screenshot's five-run sample, 1% fallback took 45.096 ms versus 2.814 ms (16.02×), with zero maximum absolute error for all rates.
+- Reproduce the screenshot with both services running: `cd frontend && CHROME_PATH=/path/to/chromium node scripts/selective-screenshot.mjs`.

@@ -19,6 +19,7 @@ export default function SymbolicExecution() {
       api<SelectiveBenchmark>("/symbolic/selective-benchmark", {}),
   });
   const hybrid = selective.data;
+  const sparse = hybrid?.results.find((r) => r.review_fraction === 0.01);
   const result = run.data;
   const rows = Object.entries(result?.rows ?? {}).sort(
     ([a], [b]) => Number(a) - Number(b),
@@ -187,6 +188,34 @@ export default function SymbolicExecution() {
         )}
         {hybrid ? (
           <>
+            {sparse && (
+              <div
+                className="selective-highlights"
+                aria-label="One percent fallback benchmark"
+              >
+                <div>
+                  <small>AT 1% PYTHON FALLBACK</small>
+                  <strong>{sparse.speedup.toFixed(1)}×</strong>
+                  <span>Speedup vs. full Python</span>
+                </div>
+                <div>
+                  <small>COMPUTE TIME</small>
+                  <strong>
+                    {sparse.full_fallback_ms.toFixed(1)} →{" "}
+                    {sparse.selective_ms.toFixed(1)} ms
+                  </strong>
+                  <span>Full fallback vs. selective</span>
+                </div>
+                <div>
+                  <small>NATIVE EXECUTION</small>
+                  <strong>{sparse.native_rows.toLocaleString("en-US")}</strong>
+                  <span>
+                    of {hybrid.rows.toLocaleString("en-US")} rows · max error{" "}
+                    {sparse.max_absolute_error.toExponential(1)}
+                  </span>
+                </div>
+              </div>
+            )}
             <div className="table-scroll">
               <table>
                 <thead>

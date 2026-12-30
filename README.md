@@ -2,7 +2,13 @@
 
 MiniChalk is an independent educational feature computation engine: define async Python features, request outputs, and inspect the dependency graph and actual execution timings. Its fraud detection demo connects SQLite data to a FastAPI engine and a compact Next.js developer console. It is inspired by public feature-platform concepts and is not affiliated with Chalk.
 
-![MiniChalk console](docs/screenshots/overview-populated.png)
+## Latest experiment: selective Python fallback
+
+Inspired by Chalk's symbolic interpreter, MiniChalk can partition a synthetic feature batch so only rows needing a Python-only branch are sent through Python. In this live console run, 99,000 of 100,000 rows ran natively: **45.1 ms → 2.8 ms (16.0×)**, with zero output difference. The recorded seven-run benchmark below measured 9.1× at the same fallback rate; timings vary by run and hardware. These are MiniChalk results, not measurements of Chalk.
+
+![Live selective fallback benchmark in MiniChalk](docs/screenshots/selective-fallback.png)
+
+[Experiment details and reproducible benchmark](#beyond-whole-resolver-fallback-partition-by-control-flow) · [Original feature computation console](docs/screenshots/overview-populated.png)
 
 ## Quick start
 
